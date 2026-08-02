@@ -1,0 +1,10 @@
+/target
+**/target
+.idea/
+.vscode/
+*.swp
+*.AppImage
+*.deb
+*.rpm
+*.dmg
+dist/

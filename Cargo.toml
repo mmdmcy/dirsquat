@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/dirsquat-core",
+    "crates/dirsquat",
+]
+default-members = ["crates/dirsquat"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["dirsquat contributors"]
+repository = "https://github.com/mmdmcy/dirsquat"
+
+[workspace.dependencies]
+dirsquat-core = { path = "crates/dirsquat-core" }
+eframe = { version = "0.31", default-features = true, features = ["default_fonts", "glow"] }
+egui = "0.31"
+rfd = "0.15"
+parking_lot = "0.12"
+crossbeam-channel = "0.5"
+open = "5"
+fs2 = "0.4"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = 3
+panic = "abort"
