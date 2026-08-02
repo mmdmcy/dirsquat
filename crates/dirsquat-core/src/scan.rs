@@ -397,9 +397,11 @@ fn device_id(meta: &fs::Metadata) -> Option<u64> {
 }
 
 #[cfg(windows)]
-fn device_id(meta: &fs::Metadata) -> Option<u64> {
-    use std::os::windows::fs::MetadataExt;
-    meta.volume_serial_number().map(|v| v as u64)
+fn device_id(_meta: &fs::Metadata) -> Option<u64> {
+    // `MetadataExt::volume_serial_number` needs unstable `windows_by_handle` on
+    // stable Rust. Skip mount-boundary detection until a Win32 GetFileInformation
+    // path is wired up.
+    None
 }
 
 #[cfg(not(any(unix, windows)))]
@@ -418,16 +420,10 @@ fn inode_key(meta: &fs::Metadata) -> Option<(u64, u64)> {
 }
 
 #[cfg(windows)]
-fn inode_key(meta: &fs::Metadata) -> Option<(u64, u64)> {
-    use std::os::windows::fs::MetadataExt;
-    let index = meta.file_index()?;
-    let vol = meta.volume_serial_number()? as u64;
-    let nlink = meta.number_of_links().unwrap_or(1);
-    if nlink > 1 {
-        Some((vol, index))
-    } else {
-        None
-    }
+fn inode_key(_meta: &fs::Metadata) -> Option<(u64, u64)> {
+    // Same as device_id: file_index / number_of_links are unstable on stable.
+    // Hard-link sizes may be double-counted until a Win32 fast path exists.
+    None
 }
 
 #[cfg(not(any(unix, windows)))]
