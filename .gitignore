@@ -1,10 +1,6 @@
-/target
-**/target
+/dirsquat
+/dirsquat.exe
+dist/
 .idea/
 .vscode/
 *.swp
-*.AppImage
-*.deb
-*.rpm
-*.dmg
-dist/

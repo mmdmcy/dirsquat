@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dirsquat</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="toolbar">
+  <strong class="brand">dirsquat</strong>
+  <label class="pathbox">Path:
+    <input id="path" type="text" placeholder="/path/to/scan" spellcheck="false" autocomplete="off">
+  </label>
+  <button id="browse" type="button">Browse…</button>
+  <button id="scan" type="button">Scan</button>
+  <button id="cancel" type="button" disabled>Cancel</button>
+  <button id="reveal" type="button" disabled>Reveal in Files</button>
+  <button id="quit" type="button" class="quit" title="End dirsquat">Quit</button>
+</header>
+<div class="status">
+  <span id="spinner" class="spinner" hidden></span>
+  <span id="message"></span>
+  <span class="right">
+    <span id="counts"></span>
+    <span id="free"></span>
+  </span>
+</div>
+<main>
+  <aside id="side">
+    <h2>Contents</h2>
+    <div id="list" class="list"><p class="weak">Scan a folder to see contents.</p></div>
+  </aside>
+  <section class="map">
+    <nav id="crumbs" class="crumbs"><span class="weak">No scan yet.</span></nav>
+    <div id="canvasbox" class="canvasbox"><canvas id="map"></canvas></div>
+  </section>
+</main>
+<footer id="legend" class="legend"><span class="weak">Extensions:</span></footer>
+
+<div id="tip" class="tip" hidden></div>
+<div id="menu" class="menu" hidden>
+  <button type="button" data-act="reveal">Reveal in Files</button>
+  <button type="button" data-act="zoom">Zoom in</button>
+</div>
+
+<dialog id="picker">
+  <div class="pk-head">
+    <strong>Choose a folder</strong>
+    <div id="pk-places" class="pk-places"></div>
+  </div>
+  <div class="pk-path">
+    <button id="pk-up" type="button" title="Parent folder">↑ Parent</button>
+    <code id="pk-where"></code>
+  </div>
+  <p id="pk-error" class="pk-error" hidden></p>
+  <ul id="pk-list" class="pk-list"></ul>
+  <div class="pk-foot">
+    <button id="pk-cancel" type="button">Cancel</button>
+    <button id="pk-ok" type="button" class="primary">Select this folder</button>
+  </div>
+</dialog>
+
+<div id="ended" class="ended" hidden><p>dirsquat has ended. You can close this tab.</p></div>
+</body>
+</html>
