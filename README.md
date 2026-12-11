@@ -1,90 +1,101 @@
 # dirsquat
 
-Fast, lightweight disk space visualizer: a portable WinDirStat-style treemap you build yourself. No installer, no telemetry, no bundled junk.
+dirsquat shows how disk space is used: it scans a folder and draws the sizes as a treemap, in the style of WinDirStat. It is one Go program with the standard library only, and it serves its interface on the local machine, in the browser.
 
-- **Parallel scanner** (a work queue over every CPU core)
-- **Live progress** while scanning
-- **Squarified treemap** coloured by file extension
-- **Zoom** into folders (double-click or breadcrumbs; right-click zooms out)
-- **Reveal in Files** opens the selection in Explorer, Finder or your Linux file manager
-- One static binary written in Go with the standard library only, for Windows, Linux and macOS
 
-## A browser tab instead of a window
+## Layout
 
-dirsquat serves its interface on `127.0.0.1`, on a free port, and opens it in your default browser. There is no GUI toolkit to install and nothing to compile but Go.
+- `main.go`: The command: flags, the listener on `127.0.0.1`, and opening the browser.
+- `core/`: The scanner, the tree, the squarified treemap and the size formats. It has no UI.
+- `ui/`: The local web server, the page (`ui/web/`, embedded in the binary), the colours, the reveal in the file manager, and free space.
 
-```
-$ dirsquat
-dirsquat: http://127.0.0.1:41893/?token=…
-```
 
-- `--no-browser` prints the address without opening a browser; open it yourself.
-- **Quit** in the page ends dirsquat. Closing the tab ends it too: the page says goodbye when it closes (dirsquat then waits 15 seconds for a reload), and without any request from the page for 3 minutes it ends by itself. Ctrl+C in the terminal also ends it.
+## Status
 
-**Security.** Only this machine can reach the server, and only a page that knows the random token it printed: the token goes from the address into an HttpOnly, SameSite=Strict cookie. Requests with another `Host` than `127.0.0.1:PORT` or `localhost:PORT`, or with any other `Origin`, are refused, and no CORS headers are sent, so other sites open in the same browser can neither read nor drive it.
+| Check                              | Linux | macOS | Windows |
+|------------------------------------|-------|-------|---------|
+| `go vet ./...`                     | Y     | N     | N       |
+| `go test ./...` (`core`, `ui`)     | Y     | N     | N       |
+
+N: not run there. `main` has no tests of its own. The platform notes below say what differs by system.
+
 
 ## Build
 
-Requires [Go](https://go.dev/dl/) 1.26 or newer. No other dependencies.
+It needs Go 1.26 or newer.
 
-```bash
-git clone https://github.com/mmdmcy/dirsquat.git
-cd dirsquat
+```sh
 go build -trimpath -ldflags="-s -w" .
 ```
 
-| Platform | Binary |
-|---|---|
-| Linux / macOS | `./dirsquat` |
-| Windows | `.\dirsquat.exe` |
+The result is `./dirsquat` on Linux and macOS, and `dirsquat.exe` on Windows. Copy the file anywhere; no install step is needed.
 
-Copy that file anywhere and run it; no install step. To build for another system, set `GOOS` and `GOARCH`, for example:
+For another system, set `GOOS` and `GOARCH`:
 
-```bash
+```sh
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dirsquat.exe .
-CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" .
 ```
 
-Tests: `go vet ./... && go test ./...`.
+Tests:
 
-## Usage
+```sh
+go vet ./... && go test ./...
+```
 
-1. Run `dirsquat`; the page opens in your browser
-2. Type a path, or **Browse…** to pick a folder or drive
-3. Click **Scan** (or press Enter; **Cancel** stops it)
-4. Hover tiles for path and size; click to select; double-click a folder tile to zoom in
-5. Use the breadcrumbs or right-click the map to zoom out
-6. **Reveal in Files** (or right-click a row in the Contents list) opens the selection in your file manager
+
+## Use
+
+```sh
+dirsquat
+```
+
+dirsquat prints an address with a random token, such as `http://127.0.0.1:41893/?token=...`, and opens it in the default browser. `--no-browser` only prints the address.
+
+In the page:
+
+1. Type a path, or choose **Browse** to pick a folder or drive.
+2. Choose **Scan**, or press Enter. **Cancel** stops the scan.
+3. Hover a tile for its path and size. Click to select it; double-click a folder tile to zoom in.
+4. Use the breadcrumbs, or right-click the map, to zoom out.
+5. **Reveal in Files**, or right-click a row in the Contents list, opens the selection in the file manager.
+
+**Quit** in the page ends dirsquat, and so does Ctrl+C in the terminal. When the page is closed, dirsquat waits 15 seconds for a reload and then ends. Without a request from the page for 3 minutes, it ends by itself.
+
+
+## Security
+
+The server accepts requests only from `127.0.0.1` or `localhost` with its own port, and only from a page that has the token. The token is set in an HttpOnly, SameSite=Strict cookie. Requests with another `Origin` are refused, and no CORS headers are sent.
+
 
 ## What it counts
 
-- Sizes are logical file sizes, shown in powers of 1024 (KB, MB, GB).
-- Symbolic links are never followed nor counted, so link loops are harmless.
+- Sizes are logical file sizes, in powers of 1024 (KB, MB, GB).
+- Symbolic links are never followed or counted.
 - A file with several hard links counts its bytes once (Linux and macOS).
-- Folders on another filesystem (mount points) are not entered (Linux and macOS).
+- Mount points are not entered (Linux and macOS).
 - Folders that cannot be read, and names that are not valid UTF-8, are counted as errors and skipped.
 - Sockets, pipes and device nodes are skipped.
 
+
 ## Platforms
 
-| Platform | Status |
-|---|---|
-| Linux | main platform; reveal through the file manager's FileManager1 interface, else `xdg-open` on the folder |
-| Windows | supported; reveal through `explorer /select,`; no mount-point or hard-link check |
-| macOS | best effort; reveal through `open -R` |
+| Platform | Notes |
+|----------|-------|
+| Linux | The main platform. Reveal uses the file manager's FileManager1 interface, or `xdg-open` on the folder. |
+| Windows | Reveal uses `explorer /select,`. There is no mount-point or hard-link check. |
+| macOS | Reveal uses `open -R`. Best effort. |
 
-## Project layout
 
-```
-main.go     the command: flags, the listener, the browser
-core/       scanner, arena tree, squarified treemap, size formats (no UI)
-ui/         the local web server, the page (ui/web, embedded), colours, reveal, free space
-```
+## How the scan works
 
-## Performance notes
+The scan is a parallel walk of the directories, one work queue for every CPU core. It does not read the NTFS master file table.
 
-The scan is a parallel directory walk (not the NTFS MFT). That is already far faster than classic WinDirStat on SSDs; an optional admin MFT fast path on Windows is left for later.
+
+## TODO
+
+- An optional administrator fast path for Windows that reads the NTFS master file table.
+
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).
